@@ -160,18 +160,12 @@ Options parse(int argc, char **argv) {
 
 int trivial_lower_bound(const Instance &instance) {
     int longest = 0;
-    std::vector<long long> load(instance.n_machines, 0);
     for (int job = 0; job < instance.n_jobs; ++job) {
         int length = 0;
-        for (int index = 0; index < instance.n_machines; ++index) {
-            const Operation &operation = instance.at(job, index);
-            length += operation.duration;
-            load[operation.machine] += operation.duration;
-        }
+        for (int index = 0; index < instance.n_machines; ++index)
+            length += instance.at(job, index).duration;
         longest = std::max(longest, length);
     }
-    for (long long value : load)
-        longest = std::max(longest, static_cast<int>((value + instance.n_factories - 1) / instance.n_factories));
     return longest;
 }
 

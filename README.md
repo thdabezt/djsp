@@ -176,7 +176,7 @@ UB
     Initial upper bound
 
 trivial_LB
-    max(longest job, ceil(largest machine load / F))
+    Length of the longest job (sum of its processing times)
 
 makespan
     Makespan of the best schedule

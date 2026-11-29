@@ -36,11 +36,7 @@ class Instance:
 
     @property
     def lower_bound(self) -> int:
-        longest = max(sum(operation.duration for operation in job) for job in self.jobs)
-        load = [0] * self.n_machines
-        for operation in self.operations:
-            load[operation.machine] += operation.duration
-        return max(longest, max(-(-value // self.n_factories) for value in load))
+        return max(sum(operation.duration for operation in job) for job in self.jobs)
 
 
 @dataclass
