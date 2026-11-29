@@ -58,13 +58,20 @@ Domains build_domains(const Instance &instance) {
     return domains;
 }
 
-Variables::Variables(const Instance &instance, const Domains &domains, bool domain, bool symmetry)
-    : domain(domain), symmetry(symmetry), domains_(domains), n_jobs_(instance.n_jobs), n_factories_(instance.n_factories) {
+Variables::Variables(const Instance &instance, const Domains &domains, bool domain, bool symmetry, bool simple)
+    : domain(domain), symmetry(symmetry), simple(simple), domains_(domains), n_jobs_(instance.n_jobs),
+      n_factories_(instance.n_factories) {
     std::size_t size = instance.operations.size();
     order_base.assign(size, 0);
+    start_base.assign(size, 0);
     for (std::size_t id = 0; id < size; ++id) {
-        order_base[id] = top + 1;
-        top += std::max(0, domains.latest[id] - domains.earliest[id]);
+        if (simple) {
+            start_base[id] = top + 1;
+            top += std::max(0, domains.latest[id] - domains.earliest[id] + 1);
+        } else {
+            order_base[id] = top + 1;
+            top += std::max(0, domains.latest[id] - domains.earliest[id]);
+        }
     }
     factory_.assign(static_cast<std::size_t>(n_jobs_) * n_factories_, 0);
     used_.assign(static_cast<std::size_t>(n_jobs_) * n_factories_, 0);
@@ -78,6 +85,13 @@ int Variables::order(int operation, int time) const {
     if (time > domains_.latest[operation])
         return kFalse;
     return order_base[operation] + time - earliest - 1;
+}
+
+int Variables::start(int operation, int time) const {
+    int earliest = domains_.earliest[operation];
+    if (time < earliest || time > domains_.latest[operation])
+        return kFalse;
+    return start_base[operation] + time - earliest;
 }
 
 int Variables::factory(int job, int factory) {

@@ -12,7 +12,11 @@ from .heuristic import apply_horizon
 from .model import SolveResult, factory_makespans
 from .parser import read_instance
 
-SYMMETRY = {"sb_on": "on", "sb_off": "off", "sb_domain": "domain"}
+SYMMETRY = {"sb_on": "on", "sb_off": "off", "sb_domain": "domain", "simple_sb_on": "on", "simple_sb_off": "off"}
+
+
+def _flags(engine: str) -> list:
+    return ["--symmetry", SYMMETRY[engine]] + (["--encoding", "simple"] if engine.startswith("simple_") else [])
 
 
 def _binary() -> Path:
@@ -28,7 +32,7 @@ def dump_cnf(path: str | Path, n_factories: int, engine: str, out_dir: str | Pat
     out.mkdir(parents=True, exist_ok=True)
     target = out / f"{instance.name}_{engine}_C{instance.horizon}.cnf"
     subprocess.run([str(_binary()), "--instance", str(instance.source), "--factories", str(n_factories),
-                    "--horizon", str(instance.horizon), "--symmetry", SYMMETRY[engine], "--dump", str(target)],
+                    "--horizon", str(instance.horizon), *_flags(engine), "--dump", str(target)],
                    check=True, stdout=subprocess.DEVNULL)
     return target
 
@@ -69,7 +73,7 @@ def solve_instance_sat(
 
     empty = {"makespan": None, "vars": 0, "clauses": 0, "build_time": 0.0,
              "time_first_sat": "", "time_latest_sat": "", "time_unsat": "", "iterations": []}
-    estimated = count_clauses(instance, domains)
+    estimated = count_clauses(instance, domains, engine)
     base["estimated_clauses"] = estimated
     if estimated > config.MAX_CLAUSES:
         return result({**empty, "status": "SKIPPED", "lower_bound": instance.lower_bound,
@@ -82,7 +86,7 @@ def solve_instance_sat(
     out = folder / f"{instance.name}.sat.json"
     offset = time.perf_counter() - started
     command = [str(executable), "--instance", str(instance.source), "--factories", str(n_factories),
-               "--horizon", str(instance.horizon), "--symmetry", SYMMETRY[engine],
+               "--horizon", str(instance.horizon), *_flags(engine),
                "--time-limit", f"{max(1.0, time_limit - offset):.3f}", "--out", str(out),
                "--seed", str(int(config.SAT_SEED)), "--lb-stop", str(int(bool(config.LB_STOP)))]
 

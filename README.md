@@ -79,6 +79,10 @@ sb_domain
     SAT with only the factory domain restriction:
     job j may use factories 0..min(j, F-1)
 
+simple_sb_on, simple_sb_off
+    SAT with the simple encoding (one variable per start time, exactly-one by a
+    sequential counter, machine-order variables), with or without symmetry breaking
+
 cp
     CP Optimizer, no initial upper bound
 

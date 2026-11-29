@@ -43,9 +43,10 @@ class ClauseSink {
 
 class Variables {
   public:
-    Variables(const Instance &instance, const Domains &domains, bool domain, bool symmetry);
+    Variables(const Instance &instance, const Domains &domains, bool domain, bool symmetry, bool simple = false);
 
     int order(int operation, int time) const;
+    int start(int operation, int time) const;
     int factory(int job, int factory);
     int used(int job, int factory);
     int same(int job_a, int job_b);
@@ -54,7 +55,9 @@ class Variables {
     int top = 0;
     bool domain;
     bool symmetry;
+    bool simple;
     std::vector<int> order_base;
+    std::vector<int> start_base;
 
   private:
     const Domains &domains_;
@@ -68,7 +71,7 @@ class Variables {
 class Encoder {
   public:
     Encoder(const Instance &instance, const Domains &domains, Variables &variables, ClauseSink &sink)
-        : instance_(instance), domains_(domains), variables_(variables), sink_(sink) {}
+        : instance_(instance), domains_(domains), variables_(variables), sink_(sink), simple_(variables.simple) {}
 
     void base();
     void factories();
@@ -81,10 +84,14 @@ class Encoder {
     void add(std::initializer_list<int> literals);
     void add(const std::vector<int> &literals);
     void raw(const std::vector<int> &clause) { sink_.add(clause); }
+    void base_simple();
+    void machines_simple();
 
     const Instance &instance_;
     const Domains &domains_;
     Variables &variables_;
     ClauseSink &sink_;
+    bool simple_;
     std::vector<int> buffer_;
+    int last_bound_ = INT_MAX;
 };

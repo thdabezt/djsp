@@ -106,14 +106,14 @@ def _memory_budget_mb() -> float:
     return 0.85 * total if total else 30000.0
 
 
-def _sat_memory_mb(path: Path, n_factories: int) -> float:
+def _sat_memory_mb(path: Path, n_factories: int, engine: str) -> float:
     from .encoding import build_domains, count_clauses
     from .parser import read_instance
     instance = read_instance(path, n_factories)
     ub = cached_ub(instance.name)
     horizon = ub if ub is not None else int(math.ceil(config.HEURISTIC_HORIZON_ESTIMATE * instance.lower_bound))
     instance = dataclasses.replace(instance, horizon=horizon)
-    clauses = count_clauses(instance, build_domains(instance))
+    clauses = count_clauses(instance, build_domains(instance), engine)
     if ub is not None and clauses > config.MAX_CLAUSES:
         return 0.0
     return 300.0 + min(clauses, config.MAX_CLAUSES) * float(config.SAT_BYTES_PER_CLAUSE) / 2 ** 20
@@ -182,7 +182,7 @@ def _run_task(engine: str, path: Path, n_factories: int, run_directory: Path, ti
     previous = _read_result(run_directory, name)
     if previous.get("status") in FINAL:
         return previous
-    reserved = memory.acquire(_sat_memory_mb(path, n_factories)) if engine in SAT_ENGINES else 0.0
+    reserved = memory.acquire(_sat_memory_mb(path, n_factories, engine)) if engine in SAT_ENGINES else 0.0
     bounded = engine in SAT_ENGINES or engine.endswith("_ub")
     heuristic = float(config.HEURISTIC_TIME_LIMIT) if bounded and cached_ub(name) is None else 0.0
     command = [sys.executable, "-m", "djsp.worker", "--engine", engine, "--instance", str(path),

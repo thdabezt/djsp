@@ -105,6 +105,7 @@ struct Options {
     int bound = -1;
     int seed = 0;
     int lb_stop = 0;
+    std::string encoding = "order";
 };
 
 Options parse(int argc, char **argv) {
@@ -142,6 +143,11 @@ Options parse(int argc, char **argv) {
         }
         else if (key == "lb-stop")
             options.lb_stop = std::stoi(value);
+        else if (key == "encoding") {
+            if (value != "order" && value != "simple")
+                throw std::runtime_error("--encoding must be order or simple");
+            options.encoding = value;
+        }
         else
             throw std::runtime_error("unknown option --" + key);
     }
@@ -260,7 +266,8 @@ void write(const std::string &path, const State &state) {
 }
 
 int dump(const Options &options, const Instance &instance, const Domains &domains) {
-    Variables variables(instance, domains, options.symmetry != "off", options.symmetry == "on");
+    Variables variables(instance, domains, options.symmetry != "off", options.symmetry == "on",
+                        options.encoding == "simple");
     int bound = options.bound < 0 ? instance.horizon : options.bound;
     std::string body = options.dump + ".body";
     long long count = 0;
@@ -275,7 +282,10 @@ int dump(const Options &options, const Instance &instance, const Domains &domain
     {
         std::ofstream output(options.dump);
         output << "c " << instance.name << " symmetry=" << options.symmetry
-               << " makespan<=" << bound << " horizon=" << instance.horizon << "\n";
+               << " makespan<=" << bound << " horizon=" << instance.horizon;
+        if (options.encoding != "order")
+            output << " encoding=" << options.encoding;
+        output << "\n";
         output << "p cnf " << variables.top << " " << count << "\n";
         std::ifstream input(body);
         output << input.rdbuf();
@@ -294,7 +304,8 @@ int solve(const Options &options, const Instance &instance, const Domains &domai
     }
     CaDiCaL::Solver solver;
     state.seed = options.seed;
-    Variables variables(instance, domains, options.symmetry != "off", options.symmetry == "on");
+    Variables variables(instance, domains, options.symmetry != "off", options.symmetry == "on",
+                        options.encoding == "simple");
     SolverSink sink(solver);
     if (options.seed > 0)
         sink.buffer();
@@ -340,8 +351,17 @@ int solve(const Options &options, const Instance &instance, const Domains &domai
             for (int index = 0; index < instance.n_machines; ++index) {
                 const Operation &operation = instance.at(job, index);
                 int time = domains.earliest[operation.id];
-                while (time < domains.latest[operation.id] && solver.val(variables.order(operation.id, time + 1)) > 0)
-                    ++time;
+                if (variables.simple) {
+                    while (time <= domains.latest[operation.id] && solver.val(variables.start(operation.id, time)) <= 0)
+                        ++time;
+                    if (time > domains.latest[operation.id])
+                        throw std::runtime_error("model gave no start time for operation " +
+                                                 std::to_string(operation.id));
+                } else {
+                    while (time < domains.latest[operation.id] &&
+                           solver.val(variables.order(operation.id, time + 1)) > 0)
+                        ++time;
+                }
                 starts[job].push_back(time);
             }
             makespan = std::max(makespan, starts[job].back() + instance.at(job, instance.n_machines - 1).duration);

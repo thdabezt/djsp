@@ -27,6 +27,10 @@ void Encoder::add(const std::vector<int> &literals) {
 }
 
 void Encoder::base() {
+    if (simple_) {
+        base_simple();
+        return;
+    }
     Variables &v = variables_;
     for (const Operation &operation : instance_.operations) {
         int o = operation.id;
@@ -57,6 +61,29 @@ void Encoder::factories() {
         for (int factory = 0; factory < n_factories; ++factory)
             literals.push_back(v.factory(job, factory));
         add(literals);
+        if (simple_) {
+            // same clauses and order as PySAT CardEnc.atmost(..., bound=1, encoding=EncType.seqcounter)
+            std::vector<int> x;
+            for (int literal : literals)
+                if (literal != kFalse)
+                    x.push_back(literal);
+            int n = static_cast<int>(x.size());
+            if (n == 2)
+                add({-x[0], -x[1]});
+            if (n < 3)
+                continue;
+            int previous = v.fresh();
+            add({-x[0], previous});
+            for (int i = 1; i + 1 < n; ++i) {
+                int counter = v.fresh();
+                add({-previous, counter});
+                add({-x[i], -previous});
+                add({-x[i], counter});
+                previous = counter;
+            }
+            add({-x[n - 1], -previous});
+            continue;
+        }
         for (int first = 0; first < n_factories; ++first)
             for (int second = first + 1; second < n_factories; ++second)
                 add({-v.factory(job, first), -v.factory(job, second)});
@@ -89,7 +116,93 @@ static std::vector<std::vector<const Operation *>> machine_groups(const Instance
     return groups;
 }
 
+void Encoder::base_simple() {
+    Variables &v = variables_;
+    std::vector<int> clause;
+    for (const Operation &operation : instance_.operations) {
+        int o = operation.id;
+        int earliest = domains_.earliest[o];
+        int latest = domains_.latest[o];
+        clause.clear();
+        for (int time = earliest; time <= latest; ++time)
+            clause.push_back(v.start(o, time));
+        raw(clause);
+        ++count;
+        int previous = 0;
+        for (int time = earliest; time <= latest; ++time) {
+            int literal = v.start(o, time);
+            int counter = time < latest ? v.fresh() : 0;
+            if (counter) {
+                raw({-literal, counter});
+                ++count;
+            }
+            if (previous) {
+                raw({-literal, -previous});
+                ++count;
+                if (counter) {
+                    raw({-previous, counter});
+                    ++count;
+                }
+            }
+            previous = counter;
+        }
+    }
+    for (int job = 0; job < instance_.n_jobs; ++job) {
+        for (int index = 0; index + 1 < instance_.n_machines; ++index) {
+            const Operation &operation = instance_.at(job, index);
+            const Operation &following = instance_.at(job, index + 1);
+            int next_earliest = domains_.earliest[following.id];
+            for (int time = domains_.earliest[operation.id]; time <= domains_.latest[operation.id]; ++time) {
+                int last = std::min(domains_.latest[following.id], time + operation.duration - 1);
+                for (int other = next_earliest; other <= last; ++other) {
+                    clause.assign({-v.start(operation.id, time), -v.start(following.id, other)});
+                    raw(clause);
+                    ++count;
+                }
+            }
+        }
+    }
+}
+
+void Encoder::machines_simple() {
+    Variables &v = variables_;
+    for (const auto &operations : machine_groups(instance_)) {
+        for (std::size_t left_index = 0; left_index < operations.size(); ++left_index) {
+            const Operation &left = *operations[left_index];
+            for (std::size_t right_index = left_index + 1; right_index < operations.size(); ++right_index) {
+                const Operation &right = *operations[right_index];
+                if (left.job == right.job)
+                    continue;
+                int left_first = v.fresh();
+                int right_first = v.fresh();
+                add({-v.same(left.job, right.job), left_first, right_first});
+                struct Side {
+                    int literal;
+                    const Operation *before;
+                    const Operation *after;
+                } sides[2] = {{left_first, &left, &right}, {right_first, &right, &left}};
+                for (const Side &side : sides) {
+                    const Operation &before = *side.before;
+                    const Operation &after = *side.after;
+                    int eb = domains_.earliest[before.id], lb = domains_.latest[before.id];
+                    int ea = domains_.earliest[after.id], la = domains_.latest[after.id];
+                    int pb = before.duration;
+                    for (int time = std::max(eb, ea - pb + 1); time <= lb; ++time) {
+                        int start = v.start(before.id, time);
+                        for (int other = ea; other <= std::min(la, time + pb - 1); ++other)
+                            add({-side.literal, -start, -v.start(after.id, other)});
+                    }
+                }
+            }
+        }
+    }
+}
+
 void Encoder::machines() {
+    if (simple_) {
+        machines_simple();
+        return;
+    }
     Variables &v = variables_;
     std::vector<int> clause;
     for (const auto &operations : machine_groups(instance_)) {
@@ -146,6 +259,18 @@ void Encoder::machines() {
 }
 
 void Encoder::makespan_bound(int bound) {
+    if (simple_) {
+        for (int job = 0; job < instance_.n_jobs; ++job) {
+            const Operation &operation = instance_.at(job, instance_.n_machines - 1);
+            int latest = domains_.latest[operation.id];
+            int first = std::max(domains_.earliest[operation.id], bound - operation.duration + 1);
+            int last = last_bound_ == INT_MAX ? latest : std::min(latest, last_bound_ - operation.duration);
+            for (int time = first; time <= last; ++time)
+                add({-variables_.start(operation.id, time)});
+        }
+        last_bound_ = bound;
+        return;
+    }
     for (int job = 0; job < instance_.n_jobs; ++job) {
         const Operation &operation = instance_.at(job, instance_.n_machines - 1);
         add({-variables_.order(operation.id, bound - operation.duration + 1)});
