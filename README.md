@@ -186,3 +186,9 @@ time_first_sat, time_latest_sat, time_unsat
 vars, clauses
     Model size
 ```
+
+---
+
+## Results
+
+Full benchmark results across 2, 3 and 4 factories are in [results.xlsx](results.xlsx).
