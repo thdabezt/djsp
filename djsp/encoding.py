@@ -56,7 +56,7 @@ def _pairs_before(domains: Domains, before: Operation, after: Operation) -> int:
     return _clipped_sum(eb, lb, before.duration - ea, la - ea + 1)
 
 
-def _count_simple(instance: Instance, domains: Domains, symmetry: str) -> int:
+def _count_simple(instance: Instance, domains: Domains) -> int:
     total = 0
     for job in instance.jobs:
         for operation in job:
@@ -69,13 +69,12 @@ def _count_simple(instance: Instance, domains: Domains, symmetry: str) -> int:
             for right in operations[left_index + 1:]:
                 total += 1 + _pairs_before(domains, left, right) + _pairs_before(domains, right, left)
     n, f = instance.n_jobs, instance.n_factories
-    total += n * (1 + (3 * f - 4 if f >= 3 else f * (f - 1) // 2)) + n * (n - 1) * f
-    return total + (2 * n * f if symmetry == "on" else 0)
+    return total + n * (1 + (3 * f - 4 if f >= 3 else f * (f - 1) // 2)) + n * (n - 1) * f
 
 
 def count_clauses(instance: Instance, domains: Domains, engine: str = "sb_on") -> int:
     if engine.startswith("simple_"):
-        return _count_simple(instance, domains, "on" if engine == "simple_sb_on" else "off")
+        return _count_simple(instance, domains)
     total = 0
     for operation in instance.operations:
         width = domains.latest[operation.id] - domains.earliest[operation.id]
@@ -91,5 +90,5 @@ def count_clauses(instance: Instance, domains: Domains, engine: str = "sb_on") -
                     first, last, cut = _order_range(domains, before, after)
                     total += max(0, last - first + 1) + (1 if cut else 0)
     n, f = instance.n_jobs, instance.n_factories
-    total += n * (1 + f * (f - 1) // 2) + n * (n - 1) * f + 2 * n * f
+    total += n * (1 + f * (f - 1) // 2) + n * (n - 1) * f
     return total

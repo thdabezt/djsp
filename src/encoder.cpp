@@ -88,14 +88,6 @@ void Encoder::factories() {
             for (int second = first + 1; second < n_factories; ++second)
                 add({-v.factory(job, first), -v.factory(job, second)});
     }
-    if (v.symmetry) {
-        for (int job = 1; job < n_jobs; ++job) {
-            for (int factory = 1; factory < n_factories; ++factory)
-                add({-v.factory(job, factory), v.used(job - 1, factory - 1)});
-            for (int factory = 0; factory <= std::min(job, n_factories - 2); ++factory)
-                add({-v.used(job, factory), v.used(job - 1, factory), v.factory(job, factory)});
-        }
-    }
     for (int job_a = 0; job_a < n_jobs; ++job_a) {
         for (int job_b = job_a + 1; job_b < n_jobs; ++job_b) {
             int same = v.same(job_a, job_b);

@@ -70,14 +70,10 @@ instances
     One engine or a comma list (default: sb_on)
 
 sb_on
-    SAT with factory symmetry breaking
+    SAT with factory symmetry breaking (job j may use factories 0..min(j, F-1))
 
 sb_off
     SAT without symmetry breaking
-
-sb_domain
-    SAT with only the factory domain restriction:
-    job j may use factories 0..min(j, F-1)
 
 simple_sb_on, simple_sb_off
     SAT with the simple encoding (one variable per start time, exactly-one by a

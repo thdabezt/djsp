@@ -43,17 +43,15 @@ class ClauseSink {
 
 class Variables {
   public:
-    Variables(const Instance &instance, const Domains &domains, bool domain, bool symmetry, bool simple = false);
+    Variables(const Instance &instance, const Domains &domains, bool symmetry, bool simple = false);
 
     int order(int operation, int time) const;
     int start(int operation, int time) const;
     int factory(int job, int factory);
-    int used(int job, int factory);
     int same(int job_a, int job_b);
     int fresh() { return ++top; }
 
     int top = 0;
-    bool domain;
     bool symmetry;
     bool simple;
     std::vector<int> order_base;
@@ -64,7 +62,6 @@ class Variables {
     int n_jobs_;
     int n_factories_;
     std::vector<int> factory_;
-    std::vector<int> used_;
     std::vector<int> same_;
 };
 

@@ -10,7 +10,7 @@ from .output import write_error, write_result
 from .parser import instance_name
 from .system import limit_memory, peak_rss_mb, pin_to
 
-SAT_ENGINES = ("sb_on", "sb_off", "sb_domain", "simple_sb_on", "simple_sb_off")
+SAT_ENGINES = ("sb_on", "sb_off", "simple_sb_on", "simple_sb_off")
 CP_ENGINES = ("cp", "cp_ub")
 ILP_ENGINES = ("ilp_cplex", "ilp_gurobi", "ilp_cplex_ub", "ilp_gurobi_ub")
 ENGINES = SAT_ENGINES + CP_ENGINES + ILP_ENGINES

@@ -127,8 +127,8 @@ Options parse(int argc, char **argv) {
         else if (key == "time-limit")
             options.time_limit = std::stod(value);
         else if (key == "symmetry") {
-            if (value != "on" && value != "off" && value != "domain")
-                throw std::runtime_error("--symmetry must be on, off or domain");
+            if (value != "on" && value != "off")
+                throw std::runtime_error("--symmetry must be on or off");
             options.symmetry = value;
         } else if (key == "out")
             options.out = value;
@@ -260,8 +260,7 @@ void write(const std::string &path, const State &state) {
 }
 
 int dump(const Options &options, const Instance &instance, const Domains &domains) {
-    Variables variables(instance, domains, options.symmetry != "off", options.symmetry == "on",
-                        options.encoding == "simple");
+    Variables variables(instance, domains, options.symmetry == "on", options.encoding == "simple");
     int bound = options.bound < 0 ? instance.horizon : options.bound;
     std::string body = options.dump + ".body";
     long long count = 0;
@@ -298,8 +297,7 @@ int solve(const Options &options, const Instance &instance, const Domains &domai
     }
     CaDiCaL::Solver solver;
     state.seed = options.seed;
-    Variables variables(instance, domains, options.symmetry != "off", options.symmetry == "on",
-                        options.encoding == "simple");
+    Variables variables(instance, domains, options.symmetry == "on", options.encoding == "simple");
     SolverSink sink(solver);
     if (options.seed > 0)
         sink.buffer();

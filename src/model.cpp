@@ -58,8 +58,8 @@ Domains build_domains(const Instance &instance) {
     return domains;
 }
 
-Variables::Variables(const Instance &instance, const Domains &domains, bool domain, bool symmetry, bool simple)
-    : domain(domain), symmetry(symmetry), simple(simple), domains_(domains), n_jobs_(instance.n_jobs),
+Variables::Variables(const Instance &instance, const Domains &domains, bool symmetry, bool simple)
+    : symmetry(symmetry), simple(simple), domains_(domains), n_jobs_(instance.n_jobs),
       n_factories_(instance.n_factories) {
     std::size_t size = instance.operations.size();
     order_base.assign(size, 0);
@@ -74,7 +74,6 @@ Variables::Variables(const Instance &instance, const Domains &domains, bool doma
         }
     }
     factory_.assign(static_cast<std::size_t>(n_jobs_) * n_factories_, 0);
-    used_.assign(static_cast<std::size_t>(n_jobs_) * n_factories_, 0);
     same_.assign(static_cast<std::size_t>(n_jobs_) * n_jobs_, 0);
 }
 
@@ -95,24 +94,13 @@ int Variables::start(int operation, int time) const {
 }
 
 int Variables::factory(int job, int factory) {
-    if (domain) {
+    if (symmetry) {
         if (job == 0)
             return factory == 0 ? kTrue : kFalse;
         if (factory > job)
             return kFalse;
     }
     int &slot = factory_[static_cast<std::size_t>(job) * n_factories_ + factory];
-    if (!slot)
-        slot = ++top;
-    return slot;
-}
-
-int Variables::used(int job, int factory) {
-    if (job < 0 || factory > job)
-        return kFalse;
-    if (job == 0)
-        return factory == 0 ? kTrue : kFalse;
-    int &slot = used_[static_cast<std::size_t>(job) * n_factories_ + factory];
     if (!slot)
         slot = ++top;
     return slot;
