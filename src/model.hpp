@@ -43,7 +43,7 @@ class ClauseSink {
 
 class Variables {
   public:
-    Variables(const Instance &instance, const Domains &domains, bool symmetry, bool simple = false);
+    Variables(const Instance &instance, const Domains &domains, bool symmetry, bool direct = false);
 
     int order(int operation, int time) const;
     int start(int operation, int time) const;
@@ -53,7 +53,7 @@ class Variables {
 
     int top = 0;
     bool symmetry;
-    bool simple;
+    bool direct;
     std::vector<int> order_base;
     std::vector<int> start_base;
 
@@ -68,7 +68,7 @@ class Variables {
 class Encoder {
   public:
     Encoder(const Instance &instance, const Domains &domains, Variables &variables, ClauseSink &sink)
-        : instance_(instance), domains_(domains), variables_(variables), sink_(sink), simple_(variables.simple) {}
+        : instance_(instance), domains_(domains), variables_(variables), sink_(sink), direct_(variables.direct) {}
 
     void base();
     void factories();
@@ -81,14 +81,14 @@ class Encoder {
     void add(std::initializer_list<int> literals);
     void add(const std::vector<int> &literals);
     void raw(const std::vector<int> &clause) { sink_.add(clause); }
-    void base_simple();
-    void machines_simple();
+    void base_direct();
+    void machines_direct();
 
     const Instance &instance_;
     const Domains &domains_;
     Variables &variables_;
     ClauseSink &sink_;
-    bool simple_;
+    bool direct_;
     std::vector<int> buffer_;
     int last_bound_ = INT_MAX;
 };

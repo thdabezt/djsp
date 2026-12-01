@@ -75,8 +75,8 @@ sb_on
 sb_off
     SAT without symmetry breaking
 
-simple_sb_on, simple_sb_off
-    SAT with the simple encoding (one variable per start time, exactly-one by a
+direct_sb_on, direct_sb_off
+    SAT with the direct encoding (one variable per start time, exactly-one by a
     sequential counter, machine-order variables), with or without symmetry breaking
 
 cp

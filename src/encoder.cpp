@@ -27,8 +27,8 @@ void Encoder::add(const std::vector<int> &literals) {
 }
 
 void Encoder::base() {
-    if (simple_) {
-        base_simple();
+    if (direct_) {
+        base_direct();
         return;
     }
     Variables &v = variables_;
@@ -61,7 +61,7 @@ void Encoder::factories() {
         for (int factory = 0; factory < n_factories; ++factory)
             literals.push_back(v.factory(job, factory));
         add(literals);
-        if (simple_) {
+        if (direct_) {
             // same clauses and order as PySAT CardEnc.atmost(..., bound=1, encoding=EncType.seqcounter)
             std::vector<int> x;
             for (int literal : literals)
@@ -108,7 +108,7 @@ static std::vector<std::vector<const Operation *>> machine_groups(const Instance
     return groups;
 }
 
-void Encoder::base_simple() {
+void Encoder::base_direct() {
     Variables &v = variables_;
     std::vector<int> clause;
     for (const Operation &operation : instance_.operations) {
@@ -156,7 +156,7 @@ void Encoder::base_simple() {
     }
 }
 
-void Encoder::machines_simple() {
+void Encoder::machines_direct() {
     Variables &v = variables_;
     for (const auto &operations : machine_groups(instance_)) {
         for (std::size_t left_index = 0; left_index < operations.size(); ++left_index) {
@@ -191,8 +191,8 @@ void Encoder::machines_simple() {
 }
 
 void Encoder::machines() {
-    if (simple_) {
-        machines_simple();
+    if (direct_) {
+        machines_direct();
         return;
     }
     Variables &v = variables_;
@@ -251,7 +251,7 @@ void Encoder::machines() {
 }
 
 void Encoder::makespan_bound(int bound) {
-    if (simple_) {
+    if (direct_) {
         for (int job = 0; job < instance_.n_jobs; ++job) {
             const Operation &operation = instance_.at(job, instance_.n_machines - 1);
             int latest = domains_.latest[operation.id];

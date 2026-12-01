@@ -12,11 +12,11 @@ from .heuristic import apply_horizon
 from .model import SolveResult, factory_makespans
 from .parser import read_instance
 
-SYMMETRY = {"sb_on": "on", "sb_off": "off", "simple_sb_on": "on", "simple_sb_off": "off"}
+SYMMETRY = {"sb_on": "on", "sb_off": "off", "direct_sb_on": "on", "direct_sb_off": "off"}
 
 
 def _flags(engine: str) -> list:
-    return ["--symmetry", SYMMETRY[engine]] + (["--encoding", "simple"] if engine.startswith("simple_") else [])
+    return ["--symmetry", SYMMETRY[engine]] + (["--encoding", "direct"] if engine.startswith("direct_") else [])
 
 
 def _binary() -> Path:

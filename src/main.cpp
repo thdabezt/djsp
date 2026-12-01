@@ -144,8 +144,8 @@ Options parse(int argc, char **argv) {
         else if (key == "lb-stop")
             options.lb_stop = std::stoi(value);
         else if (key == "encoding") {
-            if (value != "order" && value != "simple")
-                throw std::runtime_error("--encoding must be order or simple");
+            if (value != "order" && value != "direct")
+                throw std::runtime_error("--encoding must be order or direct");
             options.encoding = value;
         }
         else
@@ -260,7 +260,7 @@ void write(const std::string &path, const State &state) {
 }
 
 int dump(const Options &options, const Instance &instance, const Domains &domains) {
-    Variables variables(instance, domains, options.symmetry == "on", options.encoding == "simple");
+    Variables variables(instance, domains, options.symmetry == "on", options.encoding == "direct");
     int bound = options.bound < 0 ? instance.horizon : options.bound;
     std::string body = options.dump + ".body";
     long long count = 0;
@@ -297,7 +297,7 @@ int solve(const Options &options, const Instance &instance, const Domains &domai
     }
     CaDiCaL::Solver solver;
     state.seed = options.seed;
-    Variables variables(instance, domains, options.symmetry == "on", options.encoding == "simple");
+    Variables variables(instance, domains, options.symmetry == "on", options.encoding == "direct");
     SolverSink sink(solver);
     if (options.seed > 0)
         sink.buffer();
@@ -343,7 +343,7 @@ int solve(const Options &options, const Instance &instance, const Domains &domai
             for (int index = 0; index < instance.n_machines; ++index) {
                 const Operation &operation = instance.at(job, index);
                 int time = domains.earliest[operation.id];
-                if (variables.simple) {
+                if (variables.direct) {
                     while (time <= domains.latest[operation.id] && solver.val(variables.start(operation.id, time)) <= 0)
                         ++time;
                     if (time > domains.latest[operation.id])

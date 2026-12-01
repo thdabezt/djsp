@@ -56,7 +56,7 @@ def _pairs_before(domains: Domains, before: Operation, after: Operation) -> int:
     return _clipped_sum(eb, lb, before.duration - ea, la - ea + 1)
 
 
-def _count_simple(instance: Instance, domains: Domains) -> int:
+def _count_direct(instance: Instance, domains: Domains) -> int:
     total = 0
     for job in instance.jobs:
         for operation in job:
@@ -73,8 +73,8 @@ def _count_simple(instance: Instance, domains: Domains) -> int:
 
 
 def count_clauses(instance: Instance, domains: Domains, engine: str = "sb_on") -> int:
-    if engine.startswith("simple_"):
-        return _count_simple(instance, domains)
+    if engine.startswith("direct_"):
+        return _count_direct(instance, domains)
     total = 0
     for operation in instance.operations:
         width = domains.latest[operation.id] - domains.earliest[operation.id]

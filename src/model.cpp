@@ -58,14 +58,14 @@ Domains build_domains(const Instance &instance) {
     return domains;
 }
 
-Variables::Variables(const Instance &instance, const Domains &domains, bool symmetry, bool simple)
-    : symmetry(symmetry), simple(simple), domains_(domains), n_jobs_(instance.n_jobs),
+Variables::Variables(const Instance &instance, const Domains &domains, bool symmetry, bool direct)
+    : symmetry(symmetry), direct(direct), domains_(domains), n_jobs_(instance.n_jobs),
       n_factories_(instance.n_factories) {
     std::size_t size = instance.operations.size();
     order_base.assign(size, 0);
     start_base.assign(size, 0);
     for (std::size_t id = 0; id < size; ++id) {
-        if (simple) {
+        if (direct) {
             start_base[id] = top + 1;
             top += std::max(0, domains.latest[id] - domains.earliest[id] + 1);
         } else {
